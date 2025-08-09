@@ -1,4 +1,3 @@
-
 // Global constants and variables
 const DEBUG = false;
 const debugLog = DEBUG ? (...args) => console.log("X.com Media Saver:", ...args) : () => {};
@@ -26,7 +25,7 @@ const SELECTOR_CACHE = {
   tweetParents: 'article[data-testid="tweet"], [data-testid="cellInnerDiv"], [role="dialog"]',
 };
 
-const specificButtonClassName = 'x-media-save-button'; 
+const specificButtonClassName = 'x-media-save-button';
 
 // --- START: Content Script Logging ---
 function logContentScriptEntry(level, message, details = {}) {
@@ -69,7 +68,7 @@ function logContentScriptEntry(level, message, details = {}) {
           console.warn(...consoleArgs);
           break;
       case 'DEBUG':
-          // console.debug(...consoleArgs); 
+          // console.debug(...consoleArgs);
           break;
       default: // INFO
           console.log(...consoleArgs);
@@ -144,7 +143,7 @@ function debounce(func, wait) {
 
 function getOriginalImageUrl(imageUrl) {
     if (!imageUrl || typeof imageUrl !== 'string') return '';
-    if (imageUrl.startsWith('blob:')) return imageUrl; 
+    if (imageUrl.startsWith('blob:')) return imageUrl;
 
     try {
         const url = new URL(imageUrl);
@@ -318,9 +317,9 @@ function getVideoSourceUrl(video) {
     }
     if (videoUrl && videoUrl.startsWith('//')) videoUrl = 'https:' + videoUrl;
     return videoUrl;
-  } catch (err) { 
+  } catch (err) {
     logContentScriptEntry('WARN', "Error getting video source URL", {error: err, additionalDetails: {videoPoster: video?.poster}});
-    return null; 
+    return null;
   }
 }
 
@@ -344,9 +343,9 @@ function getFilenameFromVideoUrl(url) {
 
 function getImageIdFromUrl(url) {
   try {
-    const baseUrl = url.split('?')[0]; 
+    const baseUrl = url.split('?')[0];
     const parts = baseUrl.split('/');
-    return parts[parts.length - 1] || url; 
+    return parts[parts.length - 1] || url;
   } catch (e) { return url; }
 }
 
@@ -361,7 +360,7 @@ function ensureVideoElementHasUniqueId(videoElement) {
 function getVideoIdFromElement(video) {
   try {
     const uniqueIdAttr = video.dataset.xmsUniqueVideoId;
-    if (uniqueIdAttr) return uniqueIdAttr; 
+    if (uniqueIdAttr) return uniqueIdAttr;
 
     const sourceUrl = getVideoSourceUrl(video);
     if (sourceUrl) {
@@ -369,11 +368,11 @@ function getVideoIdFromElement(video) {
         const parts = sourceUrl.split('/');
         return `video-${parts[parts.length -1]}`;
       }
-      const match = sourceUrl.match(/\/([^\/]+)\.(mp4|webm|mov|m3u8|gif)/); 
+      const match = sourceUrl.match(/\/([^\/]+)\.(mp4|webm|mov|m3u8|gif)/);
       if (match && match[1]) return `video-${match[1]}`;
       return `video-${String(sourceUrl).split('').reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) & 0xFFFFFFFF, 0).toString(16)}`;
     }
-    if (video.poster) { 
+    if (video.poster) {
         const posterBase = video.poster.substring(video.poster.lastIndexOf('/') + 1).split('.')[0];
         return `video-poster-${posterBase}`;
     }
@@ -415,7 +414,7 @@ function updateButtonForRetry(saveButton, mediaElement, mediaType, errorMessage)
         if (mediaType === 'image') {
             saveImage(mediaElement, saveButton);
         } else if (mediaType === 'video') {
-            saveVideo(mediaElement, saveButton); 
+            saveVideo(mediaElement, saveButton);
         }
     };
     if(errorMessage) showNotification(errorMessage, 'error');
@@ -442,24 +441,24 @@ function showNotification(message, type = 'info') {
     }, type === 'error' ? 4000 : 2000);
   } catch (err) {
     logContentScriptEntry('ERROR', "Error showing notification", { error: err, additionalDetails: { messageContent: message, type: type } });
-    if (type === 'error') alert("X.com Media Saver: " + message); 
+    if (type === 'error') alert("X.com Media Saver: " + message);
   }
 }
 
 function updateAllSaveButtons(originalImageUrl) {
   try {
     const imageId = getImageIdFromUrl(getOriginalImageUrl(originalImageUrl));
-    const buttons = document.querySelectorAll(`.x-image-save-button[data-img-id="${imageId}"]:not(.${specificButtonClassName})`); 
+    const buttons = document.querySelectorAll(`.x-image-save-button[data-img-id="${imageId}"]:not(.${specificButtonClassName})`);
     buttons.forEach(button => {
         button.textContent = 'Saved';
         button.classList.remove('saving', 'retryable');
         button.classList.add('saved');
-        button.disabled = false; 
+        button.disabled = false;
         const imgElement = button.closest(SELECTOR_CACHE.tweetPhoto)?.querySelector('img[src*="twimg.com"]');
         if (imgElement) {
              button.onclick = (event) => {
                 event.stopPropagation(); event.preventDefault();
-                if (!button.classList.contains('saving')) { 
+                if (!button.classList.contains('saving')) {
                     saveImage(imgElement, button);
                 }
             };
@@ -482,7 +481,7 @@ function updateAllVideoSaveButtons(videoData) {
             button.textContent = 'Video Saved';
         }
         button.classList.remove('saving', 'retryable');
-        button.classList.add('saved'); 
+        button.classList.add('saved');
         button.disabled = false;
         delete button.dataset.recordingState;
     });
@@ -499,8 +498,8 @@ function isRelevantImage(img) {
     if (img.src.includes('profile_images') || img.alt === "Profile picture" || img.closest('[data-testid="UserAvatar"], [data-testid="Tweet-User-Avatar"]')) return false;
     const imgWidth = img.naturalWidth || img.width || parseInt(img.style.width, 10) || 0;
     const imgHeight = img.naturalHeight || img.height || parseInt(img.style.height, 10) || 0;
-    if (imgWidth > 0 && imgHeight > 0 && (imgWidth < 50 || imgHeight < 50)) return false; 
-    return !!img.closest(SELECTOR_CACHE.tweetParents); 
+    if (imgWidth > 0 && imgHeight > 0 && (imgWidth < 50 || imgHeight < 50)) return false;
+    return !!img.closest(SELECTOR_CACHE.tweetParents);
   } catch (err) { return false; }
 }
 
@@ -512,7 +511,7 @@ function isRelevantVideo(video) {
       const sourceEl = video.querySelector('source');
       hasValidSource = sourceEl && !!sourceEl.src;
     }
-    if (!hasValidSource && !video.poster) return false; 
+    if (!hasValidSource && !video.poster) return false;
     const width = video.videoWidth || video.clientWidth || 0;
     const height = video.videoHeight || video.clientHeight || 0;
     if (width > 0 && height > 0 && (width < 30 || height < 30)) return false;
@@ -526,7 +525,7 @@ function findNearestContainer(img) {
     img.closest('div[aria-label*="Image"]') ||
     img.closest('a[href*="/photo/"]') ||
     img.closest('div[role="link"][data-testid*="tweetPhotoContainer"]') ||
-    img.parentElement; 
+    img.parentElement;
 }
 
 async function blobToDataURL(blob) {
@@ -567,7 +566,7 @@ async function getMediaDimensionsFromBlob(blob) {
             mediaElement.onload = null;
             mediaElement.onerror = null;
             mediaElement.onloadedmetadata = null;
-            if (mediaElement.parentNode) mediaElement.parentNode.removeChild(mediaElement); 
+            if (mediaElement.parentNode) mediaElement.parentNode.removeChild(mediaElement);
             resolve(result);
         };
 
@@ -587,16 +586,16 @@ async function getMediaDimensionsFromBlob(blob) {
         };
         mediaElement.src = objectUrl;
         if(isVideo) {
-          mediaElement.preload = 'metadata'; 
-          mediaElement.load(); 
+          mediaElement.preload = 'metadata';
+          mediaElement.load();
         }
     });
 }
 
 
-async function addSaveButton(container, img) { 
+async function addSaveButton(container, img) {
   try {
-    const mediaElement = img; 
+    const mediaElement = img;
     const buttonClassName = 'x-image-save-button';
     const imgId = getImageIdFromUrl(img.src);
 
@@ -610,7 +609,7 @@ async function addSaveButton(container, img) {
         return false;
     }
      if (getComputedStyle(buttonHost).position === 'static') {
-        buttonHost.style.position = 'relative'; 
+        buttonHost.style.position = 'relative';
         logContentScriptEntry('DEBUG', `Set position:relative on image buttonHost for imgId ${imgId}`, { additionalDetails: { hostTag: buttonHost.tagName, hostClasses: buttonHost.className }});
     }
 
@@ -624,7 +623,7 @@ async function addSaveButton(container, img) {
     saveButton.className = buttonClassName;
     saveButton.textContent = 'Save';
     saveButton.title = 'Save Image';
-    saveButton.dataset.imgId = imgId; 
+    saveButton.dataset.imgId = imgId;
 
     if (img.src) {
         if (!isContextValid()) {
@@ -643,10 +642,10 @@ async function addSaveButton(container, img) {
               type: 'image',
               author: authorUsername,
               tweetId: tweetId,
-              originalUrlForId: img.src 
+              originalUrlForId: img.src
             },
             (response) => {
-              if (!isContextValid() || !saveButton.isConnected) { 
+              if (!isContextValid() || !saveButton.isConnected) {
                 logContentScriptEntry('WARN', "Context invalidated during checkSavedStatus (image) callback.", { additionalDetails: { imgSrc: img.src.substring(0,50) } });
                 if (saveButton.isConnected) {
                     saveButton.textContent = 'Extn Error';
@@ -674,30 +673,30 @@ async function addSaveButton(container, img) {
     });
 
     buttonHost.appendChild(saveButton);
-    mediaElement.dataset.xmsButtonAdded = 'true'; 
-    return true; 
+    mediaElement.dataset.xmsButtonAdded = 'true';
+    return true;
   } catch (err) {
     logContentScriptEntry('ERROR', "Error adding save button for image", { error: err, additionalDetails: { imgSrc: img?.src?.substring(0,50) } });
-    return false; 
+    return false;
   }
 }
 
 async function addSaveButtonToVideo(container, videoElement) {
   try {
-    const buttonClassNameBase = 'x-image-save-button'; 
+    const buttonClassNameBase = 'x-image-save-button';
     const uniqueVideoElementId = ensureVideoElementHasUniqueId(videoElement);
 
     document.querySelectorAll(`.${buttonClassNameBase}.${specificButtonClassName}[data-video-element-id="${uniqueVideoElementId}"]`).forEach(oldBtn => {
       logContentScriptEntry('DEBUG', `Global Cleanup: Removing existing video button for uniqueVideoElementId ${uniqueVideoElementId} (text: "${oldBtn.textContent}")`);
       oldBtn.remove();
     });
-    
+
     const buttonHost = videoElement.closest(SELECTOR_CACHE.videoPlayerWrappers) || videoElement.parentElement;
     if (!buttonHost || buttonHost.querySelector(`.${specificButtonClassName}`)) {
         return false;
     }
     if (getComputedStyle(buttonHost).position === 'static') {
-        buttonHost.style.position = 'relative'; 
+        buttonHost.style.position = 'relative';
         logContentScriptEntry('DEBUG', `Set position:relative on video buttonHost for videoId ${uniqueVideoElementId}`, { additionalDetails: { hostTag: buttonHost.tagName, hostClasses: buttonHost.className }});
     }
 
@@ -708,7 +707,7 @@ async function addSaveButtonToVideo(container, videoElement) {
 
     const saveButton = document.createElement('button');
     saveButton.className = `${buttonClassNameBase} ${specificButtonClassName}`;
-    saveButton.dataset.videoElementId = uniqueVideoElementId; 
+    saveButton.dataset.videoElementId = uniqueVideoElementId;
 
     const videoUrl = getVideoSourceUrl(videoElement);
     const isPotentialGif = (videoUrl && (videoUrl.toLowerCase().endsWith('.gif') || videoUrl.includes('/tweet_video/'))) ||
@@ -720,7 +719,7 @@ async function addSaveButtonToVideo(container, videoElement) {
 
     saveButton.style.top = '8px'; saveButton.style.right = '8px';
 
-    if (videoUrl || videoElement.poster) { 
+    if (videoUrl || videoElement.poster) {
         if (!isContextValid()) {
           logContentScriptEntry('WARN', "Extension context invalid. Cannot check video status.", { additionalDetails: { videoId: uniqueVideoElementId } });
           saveButton.textContent = 'Extn Error';
@@ -728,7 +727,7 @@ async function addSaveButtonToVideo(container, videoElement) {
         } else {
           const authorUsername = findAuthorUsername(videoElement);
           const tweetId = findTweetId(videoElement);
-          const checkableMediaUrl = await getCheckableUrl(videoUrl || videoElement.poster, 'video'); 
+          const checkableMediaUrl = await getCheckableUrl(videoUrl || videoElement.poster, 'video');
 
           chrome.runtime.sendMessage(
             {
@@ -737,17 +736,17 @@ async function addSaveButtonToVideo(container, videoElement) {
               type: 'video',
               author: authorUsername,
               tweetId: tweetId,
-              originalUrlForId: videoUrl || getFilenameFromVideoUrl(videoElement.poster || `video_${uniqueVideoElementId}`) 
+              originalUrlForId: videoUrl || getFilenameFromVideoUrl(videoElement.poster || `video_${uniqueVideoElementId}`)
             },
             (response) => {
-              if (!isContextValid() || !saveButton.isConnected) { return; } 
+              if (!isContextValid() || !saveButton.isConnected) { return; }
               if (chrome.runtime.lastError) {
                 logContentScriptEntry('WARN', `Error checking status for video ${uniqueVideoElementId}: ${chrome.runtime.lastError.message}`);
               } else if (response && response.isSaved) {
                 if (response.item && response.item.isGif) {
                      saveButton.textContent = 'GIF Saved';
                 } else if (response.item && !response.item.isGif && response.item.savedAsMetadata){
-                     saveButton.textContent = 'Video Saved'; 
+                     saveButton.textContent = 'Video Saved';
                 } else { // It's an old full video save, treat as unsaved for frame context
                      saveButton.textContent = isPotentialGif ? 'Save GIF' : 'Save Video';
                 }
@@ -760,7 +759,7 @@ async function addSaveButtonToVideo(container, videoElement) {
 
     saveButton.addEventListener('click', (event) => {
       event.stopPropagation(); event.preventDefault();
-      if (saveButton.disabled) return; 
+      if (saveButton.disabled) return;
       saveVideo(videoElement, saveButton); // Will now save frame or GIF
       return false;
     });
@@ -853,7 +852,7 @@ function findVideoContainers(videoContainersSet) {
 // Save Action Functions
 async function saveImage(img, saveButton) {
   try {
-    const imageUrl = getOriginalImageUrl(img.src); 
+    let imageUrl = getOriginalImageUrl(img.src);
     const authorUsername = findAuthorUsername(img);
     const tweetId = findTweetId(img);
 
@@ -862,11 +861,11 @@ async function saveImage(img, saveButton) {
 
     saveButton.textContent = (isAlreadySaved || isRetry) ? 'Updating...' : 'Saving...';
     saveButton.classList.add('saving');
-    saveButton.classList.remove('saved', 'retryable'); 
+    saveButton.classList.remove('saved', 'retryable');
     saveButton.disabled = true;
 
     let dimensions = { width: img.naturalWidth, height: img.naturalHeight };
-    if ((dimensions.width === 0 || dimensions.height === 0) && imageUrl) { 
+    if ((dimensions.width === 0 || dimensions.height === 0) && imageUrl) {
         try {
             dimensions = await new Promise((resolve) => {
                 const tempImg = new Image();
@@ -875,13 +874,26 @@ async function saveImage(img, saveButton) {
                     logContentScriptEntry('WARN', 'Temporary image load for dimensions failed in content script.', {
                         additionalDetails: { src: imageUrl.substring(0,100), errorEventType: errEvent.type }
                     });
-                    resolve({ width: 0, height: 0 }); 
+                    resolve({ width: 0, height: 0 });
                 };
                 tempImg.src = imageUrl;
             });
         } catch (dimError) {
             logContentScriptEntry('WARN', 'Error getting dimensions via temporary image in content script.', { error: dimError, additionalDetails: { src: imageUrl.substring(0,100) }});
-            dimensions = { width: 0, height: 0 }; 
+            dimensions = { width: 0, height: 0 };
+        }
+    }
+
+    if (imageUrl.startsWith('blob:')) {
+        logContentScriptEntry('INFO', `Handling blob: image URL.`, { additionalDetails: { author: authorUsername, tweetId: tweetId } });
+        try {
+            const response = await fetch(imageUrl);
+            const blob = await response.blob();
+            imageUrl = await blobToDataURL(blob);
+        } catch (error) {
+            logContentScriptEntry('ERROR', "Failed to fetch and convert blob: image URL.", { error: error });
+            handleSaveError(saveButton, "Could not process blob image.");
+            return;
         }
     }
 
@@ -894,13 +906,13 @@ async function saveImage(img, saveButton) {
         imageUrl: imageUrl,
         author: authorUsername,
         tweetId: tweetId,
-        forceUpdate: isRetry || isAlreadySaved, 
+        forceUpdate: isRetry || isAlreadySaved,
         width: dimensions.width,
         height: dimensions.height
     };
 
     chrome.runtime.sendMessage({action: 'ping'}, response => {
-      if (!isContextValid() || !saveButton.isConnected) { 
+      if (!isContextValid() || !saveButton.isConnected) {
         handleSaveError(saveButton, "Extension context lost during ping. Refresh page.", { additionalDetails: { imageUrl: imageUrl } });
         return;
       }
@@ -910,7 +922,7 @@ async function saveImage(img, saveButton) {
         return;
       }
       if (response && response.success) {
-         sendSaveImageMessage(saveArgs, saveButton, img); 
+         sendSaveImageMessage(saveArgs, saveButton, img);
       } else {
         handleSaveError(saveButton, "Background script not responding.", { additionalDetails: { response: response } });
       }
@@ -921,8 +933,8 @@ async function saveImage(img, saveButton) {
   }
 }
 
-function sendSaveImageMessage(saveArgs, saveButton, imgElement){ 
-    if (!isContextValid() || (saveButton && !saveButton.isConnected)) { 
+function sendSaveImageMessage(saveArgs, saveButton, imgElement){
+    if (!isContextValid() || (saveButton && !saveButton.isConnected)) {
       if(saveButton && saveButton.isConnected) handleSaveError(saveButton, "Extension context invalid before sending message. Refresh page.", { additionalDetails: { imageUrl: saveArgs.imageUrl } });
       return;
     }
@@ -930,7 +942,7 @@ function sendSaveImageMessage(saveArgs, saveButton, imgElement){
       action: 'saveImage',
       ...saveArgs
     }, (response) => {
-      if (!isContextValid() || (saveButton && !saveButton.isConnected)) { 
+      if (!isContextValid() || (saveButton && !saveButton.isConnected)) {
         logContentScriptEntry('WARN', "Context invalidated during saveImage callback.", { additionalDetails: { imageUrl: saveArgs.imageUrl } });
         if (saveButton && saveButton.isConnected) handleSaveError(saveButton, "Extension context lost. Refresh.");
         return;
@@ -946,19 +958,19 @@ function sendSaveImageMessage(saveArgs, saveButton, imgElement){
         saveButton.textContent = isVideoPlaceholder ? 'Video Saved' : 'Saved';
         saveButton.classList.add('saved'); // Always add 'saved' class for success
         saveButton.classList.remove('saving', 'retryable');
-        saveButton.disabled = false; 
+        saveButton.disabled = false;
 
         if (isVideoPlaceholder) {
             updateAllVideoSaveButtons({ ...response.item, uniqueVideoElementId: imgElement?.dataset?.xmsUniqueVideoId });
         } else {
-            updateAllSaveButtons(saveArgs.imageUrl); 
+            updateAllSaveButtons(saveArgs.imageUrl);
         }
         const message = response.updated ? '✓ Item position updated!' : (response.cached ? '✓ Item already saved!' : `✓ ${isVideoPlaceholder ? 'Video' : 'Image'} saved!`);
         const notifType = response.warning ? 'info' : 'success';
         showNotification(response.warning || message, notifType);
       } else {
         const errorMsg = (response && response.error) ? response.error : 'Failed to save image/video';
-        updateButtonForRetry(saveButton, imgElement, saveArgs.isPlaceholderForVideo ? 'video' : 'image', errorMsg); 
+        updateButtonForRetry(saveButton, imgElement, saveArgs.isPlaceholderForVideo ? 'video' : 'image', errorMsg);
         logContentScriptEntry('WARN', `Image/Video save failed: ${errorMsg}`, { additionalDetails: { response: response, args: saveArgs } });
       }
     });
@@ -989,10 +1001,7 @@ async function saveVideo(videoElement, saveButton) { // "Save Video" or "Save GI
 
     if (isGif) {
         let videoUrlForSaving = originalVideoUrl;
-        if (!videoUrlForSaving || videoUrlForSaving.startsWith('blob:')) {
-            handleSaveError(saveButton, "This GIF type cannot be downloaded directly.");
-            return;
-        }
+        // The check that blocked blobs is removed to allow fetching them.
 
         try {
             logContentScriptEntry('INFO', `Attempting to fetch GIF-like MP4: ${videoUrlForSaving}`, { additionalDetails: { author: authorUsername, tweetId } });
@@ -1022,38 +1031,67 @@ async function saveVideo(videoElement, saveButton) { // "Save Video" or "Save GI
             handleSaveError(saveButton, "Could not save GIF. Please try again.");
         }
     } else {
-        // For non-GIF videos, send the direct URL to the background script.
-        logContentScriptEntry('INFO', `Requesting to save full video from URL: ${originalVideoUrl}`);
-        
-        const videoSaveArgs = {
-            action: 'saveVideo',
-            videoUrl: originalVideoUrl, // The direct, downloadable URL
-            poster: posterUrl,
-            author: authorUsername,
-            tweetId: tweetId,
-            forceUpdate: saveButton.classList.contains('retryable') || saveButton.classList.contains('saved'),
-            isGifSource: false,
-            filename: originalFilenameForId,
-            width: videoElement.videoWidth,
-            height: videoElement.videoHeight,
-            duration: videoElement.duration || 0,
-            uniqueVideoElementId: videoElement.dataset.xmsUniqueVideoId,
-        };
-        sendSaveVideoMessageToBackground(videoSaveArgs, saveButton, videoElement);
+        if (originalVideoUrl && originalVideoUrl.startsWith('blob:')) {
+            logContentScriptEntry('INFO', `Handling blob: video URL.`, { additionalDetails: { author: authorUsername, tweetId: tweetId } });
+            try {
+                const response = await fetch(originalVideoUrl);
+                const videoBlob = await response.blob();
+                const dataUrlToSendToBackground = await blobToDataURL(videoBlob);
+
+                const videoSaveArgs = {
+                    action: 'saveVideo',
+                    videoUrl: dataUrlToSendToBackground,
+                    poster: posterUrl,
+                    author: authorUsername,
+                    tweetId: tweetId,
+                    forceUpdate: saveButton.classList.contains('retryable') || saveButton.classList.contains('saved'),
+                    isGifSource: true, // Tell background to treat videoUrl as data
+                    filename: originalFilenameForId,
+                    width: videoElement.videoWidth,
+                    height: videoElement.videoHeight,
+                    duration: videoElement.duration || 0,
+                    originalVideoUrl: originalVideoUrl,
+                    uniqueVideoElementId: videoElement.dataset.xmsUniqueVideoId
+                };
+                sendSaveVideoMessageToBackground(videoSaveArgs, saveButton, videoElement);
+            } catch (error) {
+                logContentScriptEntry('ERROR', "Failed to process blob video.", { error: error });
+                handleSaveError(saveButton, "Could not save blob video.");
+            }
+        } else {
+            // For non-GIF videos, send the direct URL to the background script.
+            logContentScriptEntry('INFO', `Requesting to save full video from URL: ${originalVideoUrl}`);
+
+            const videoSaveArgs = {
+                action: 'saveVideo',
+                videoUrl: originalVideoUrl, // The direct, downloadable URL
+                poster: posterUrl,
+                author: authorUsername,
+                tweetId: tweetId,
+                forceUpdate: saveButton.classList.contains('retryable') || saveButton.classList.contains('saved'),
+                isGifSource: false,
+                filename: originalFilenameForId,
+                width: videoElement.videoWidth,
+                height: videoElement.videoHeight,
+                duration: videoElement.duration || 0,
+                uniqueVideoElementId: videoElement.dataset.xmsUniqueVideoId,
+            };
+            sendSaveVideoMessageToBackground(videoSaveArgs, saveButton, videoElement);
+        }
     }
 }
 
 
 function sendSaveVideoMessageToBackground(metadataArgs, saveButton, originalVideoElem) {
-  if (!isContextValid() || (saveButton && !saveButton.isConnected)) { 
+  if (!isContextValid() || (saveButton && !saveButton.isConnected)) {
       if(saveButton && saveButton.isConnected) handleSaveError(saveButton, "Extension context invalid. Refresh page.", { additionalDetails: { videoUrlStart: metadataArgs.originalVideoUrl ? metadataArgs.originalVideoUrl.substring(0,100) : 'N/A' } });
       return;
   }
-  
+
   const messagePayload = { action: 'saveVideo', ...metadataArgs };
-  
+
   chrome.runtime.sendMessage(messagePayload, (response) => {
-    if (!isContextValid() || (saveButton && !saveButton.isConnected)) { 
+    if (!isContextValid() || (saveButton && !saveButton.isConnected)) {
         logContentScriptEntry('WARN', "Context invalidated during saveVideo (BG) callback (video/gif).", { additionalDetails: { videoUrlStart: metadataArgs.originalVideoUrl ? metadataArgs.originalVideoUrl.substring(0,100) : 'N/A' } });
         if (saveButton && saveButton.isConnected) handleSaveError(saveButton, "Extension context lost. Refresh.");
     } else if (chrome.runtime.lastError) {
@@ -1064,19 +1102,19 @@ function sendSaveVideoMessageToBackground(metadataArgs, saveButton, originalVide
         saveButton.textContent = metadataArgs.isGifSource ? 'GIF Saved' : 'Video Saved';
         saveButton.classList.remove('saving', 'retryable');
         saveButton.classList.add('saved');
-        saveButton.disabled = false; 
+        saveButton.disabled = false;
       }
-      updateAllVideoSaveButtons({ 
+      updateAllVideoSaveButtons({
           originalVideoUrl: metadataArgs.originalVideoUrl, poster: metadataArgs.poster,
           isGif: metadataArgs.isGifSource, uniqueVideoElementId: metadataArgs.uniqueVideoElementId,
-          savedAsMetadata: response.item?.savedAsMetadata 
+          savedAsMetadata: response.item?.savedAsMetadata
       });
       const message = response.updated ? 'Item position updated!' : (response.cached ? 'Item already saved!' : (metadataArgs.isGifSource ? 'GIF saved!' : 'Video saved!'));
       const notifType = response.warning ? 'info' : 'success';
       showNotification(response.warning || message, notifType);
     } else {
       const errorMsg = (response && response.error) ? response.error : `Failed to save ${metadataArgs.isGifSource ? 'GIF' : 'video'}`;
-      if(saveButton) updateButtonForRetry(saveButton, originalVideoElem, 'video', errorMsg); 
+      if(saveButton) updateButtonForRetry(saveButton, originalVideoElem, 'video', errorMsg);
       logContentScriptEntry('WARN', `Video save (BG) (video/gif) failed: ${errorMsg}`, { additionalDetails: { response: response, args: { ...metadataArgs, videoUrl: 'DataURL (too long)', originalVideoUrl: metadataArgs.originalVideoUrl ? metadataArgs.originalVideoUrl.substring(0,100) + '...' : 'N/A' } } });
     }
   });
